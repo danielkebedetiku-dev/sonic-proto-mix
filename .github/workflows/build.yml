@@ -9,7 +9,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.3 python3
       
-      # Hämtar alla fyra disassemblies blixtsnabbt i molnet
       - run: |
           GH="https://github.com"
           git clone $GH/sonicretro/skdisasm.git base
@@ -17,14 +16,13 @@ jobs:
           git clone $GH/AlexField442/Sonic-2-Simon-Wai-Disassembly.git s2_wai
           git clone $GH/Filter011/s1-proto-disasm.git s1_proto
           
-      # Bygger spelet
       - run: |
           cd base
           chmod +x build_tools/Linux-x86_64/*
           lua5.3 buildS3Complete.lua
+          ls -la *.bin
           
-      # Sparar den färdiga .bin-filen så du kan ladda ner den i Safari
       - uses: actions/upload-artifact@v4
         with:
           name: sonic-proto-mix-rom
-          path: base/s3built.bin
+          path: base/*.bin
