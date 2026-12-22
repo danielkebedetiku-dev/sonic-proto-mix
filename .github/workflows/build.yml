@@ -23,8 +23,9 @@ jobs:
       - run: |
           cd base
           lua5.3 buildS3Complete.lua
+          mv *.bin Sonic_Proto_Mix.bin
           
       - uses: actions/upload-artifact@v4
         with:
           name: sonic-proto-mix-rom
-          path: base/*.bin
+          path: base/Sonic_Proto_Mix.bin
