@@ -1,6 +1,6 @@
 import os, shutil, struct
 
-print("=== SONIC 1-3 ULTIMATE PROTOTYPE MIXER ===")
+print("=== SONIC 1-3 ULTIMATE PROTOTYPE MIXER (MED ALL PROTOTYPMUSIK) ===")
 
 # 1. Konvertera Simon Wai okomprimerade layouter (128x128) till S3K-format
 def convert_s2_layout_to_s3(fg_path, bg_path, out_path):
@@ -73,7 +73,34 @@ def convert_s1_layout_to_s3(s1_fg_path, out_path):
         f.write(header + row_pointers + body)
     return True
 
-# 3. Kopiera in Sonic 3 1103 Prototype-sprites & färgpalett för Sonic (behåller skdisasm Insta-Shield!)
+# 3. Lägg in ALL PROTOTYPMUSIK (Sonic 3 1103 + Simon Wai + Sonic 1 Proto)
+# A) Byt ut S3-musikfilerna mot de autentiska 1103-prototyplåtarna (inkl. tidiga IceCap, CNZ & LBZ)
+s3_sound_src = "s3_proto/Sound"
+s3_sound_dst = "base/Sound"
+if os.path.exists(s3_sound_src) and os.path.exists(s3_sound_dst):
+    for root, dirs, files in os.walk(s3_sound_src):
+        rel = os.path.relpath(root, s3_sound_src)
+        target_dir = os.path.join(s3_sound_dst, rel) if rel != "." else s3_sound_dst
+        for f in files:
+            s_f = os.path.join(root, f)
+            d_f = os.path.join(target_dir, f)
+            if os.path.exists(d_f):
+                shutil.copy2(s_f, d_f)
+    print("[OK] Sonic 3 1103 Prototyp-musik inlagd!")
+
+# B) Kopiera in samtliga SMPS-musikfiler från Simon Wai & Sonic 1 Proto till base/Sound/Music/
+os.makedirs("base/Sound/Music/Proto_Extra", exist_ok=True)
+for extra_src, prefix in [("s2_wai/sound/music", "s2_"), ("s1_proto/sound/music", "s1_")]:
+    if not os.path.exists(extra_src):
+        extra_src = extra_src.replace("sound/music", "Sound/Music")
+    if os.path.exists(extra_src):
+        for f in os.listdir(extra_src):
+            s_f = os.path.join(extra_src, f)
+            if os.path.isfile(s_f):
+                shutil.copy2(s_f, f"base/Sound/Music/Proto_Extra/{prefix}{f}")
+        print(f"[OK] Extra prototypmusik kopierad från {extra_src}!")
+
+# 4. Kopiera in Sonic 3 1103 Prototype-sprites & färgpalett för Sonic (behåller skdisasm Insta-Shield!)
 sonic_art_files = [
     ("s3_proto/General/Sprites/Sonic/Art - Sonic.bin", "base/General/Sprites/Sonic/Art - Sonic.bin"),
     ("s3_proto/General/Sprites/Sonic/Map - Sonic.bin", "base/General/Sprites/Sonic/Map - Sonic.bin"),
@@ -86,7 +113,7 @@ for s_art, d_art in sonic_art_files:
         shutil.copy2(s_art, d_art)
         print(f"[OK] S3 Proto sprite-fil kopierad -> {d_art}")
 
-# 4. Lägg in Sonic 3 Prototype-zoner + paletter
+# 5. Lägg in Sonic 3 Prototype-zoner + paletter
 s3_proto_zones = ["AIZ", "HCZ", "MGZ", "CNZ", "ICZ", "LBZ", "FBZ", "LRZ"]
 for z in s3_proto_zones:
     src = f"s3_proto/Levels/{z}"
@@ -101,20 +128,6 @@ for z in s3_proto_zones:
                 if os.path.exists(d_f):
                     shutil.copy2(s_f, d_f)
         print(f"[OK] S3 Proto {z} inlagd!")
-
-# 5. Kopiera över Sonic 3 1103 Prototyp-musik
-s3_sound_src = "s3_proto/Sound"
-s3_sound_dst = "base/Sound"
-if os.path.exists(s3_sound_src) and os.path.exists(s3_sound_dst):
-    for root, dirs, files in os.walk(s3_sound_src):
-        rel = os.path.relpath(root, s3_sound_src)
-        target_dir = os.path.join(s3_sound_dst, rel) if rel != "." else s3_sound_dst
-        for f in files:
-            s_f = os.path.join(root, f)
-            d_f = os.path.join(target_dir, f)
-            if os.path.exists(d_f):
-                shutil.copy2(s_f, d_f)
-    print("[OK] Sonic 3 1103 Prototyp-musik inlagd!")
 
 # 6. Lägg in Simon Wai-zonerna (CNZ, SOZ=OOZ, MHZ=NGHZ)
 wai_map = [
@@ -157,4 +170,4 @@ if os.path.exists(asm_path):
 
     with open(asm_path, "w", encoding="latin-1") as f:
         f.write(code)
-    print("[OK] Startzon satt till Casino Night, S3 Proto-sprites + skdisasm Insta-Shield aktiva!")
+    print("[OK] All prototypmusik, S3 Proto-sprites, skdisasm Insta-Shield och zoner klara!")
