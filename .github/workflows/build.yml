@@ -1,19 +1,30 @@
-cd ~/sonic_proto_mix/skdisasm
-mkdir -p .github/workflows
-
-cat << 'EOF' > .github/workflows/build.yml
-name: Build Sonic ROM
-on: [push]
+name: Build Sonic Proto Mix
+on:
+  push:
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y lua5.3
-      - run: chmod +x build_tools/Linux-x86_64/*
-      - run: lua5.3 buildS3Complete.lua
+      - run: sudo apt-get update && sudo apt-get install -y lua5.3 python3
+      
+      # Hämtar alla fyra disassemblies blixtsnabbt i molnet
+      - run: |
+          GH="https://github.com"
+          git clone $GH/sonicretro/skdisasm.git base
+          git clone $GH/Totally-Not-Filter/Sonic-3-1103-Disasm.git s3_proto
+          git clone $GH/AlexField442/Sonic-2-Simon-Wai-Disassembly.git s2_wai
+          git clone $GH/Filter011/s1-proto-disasm.git s1_proto
+          
+      # Bygger spelet
+      - run: |
+          cd base
+          chmod +x build_tools/Linux-x86_64/*
+          lua5.3 buildS3Complete.lua
+          
+      # Sparar den färdiga .bin-filen så du kan ladda ner den i Safari
       - uses: actions/upload-artifact@v4
         with:
-          name: sonic-rom
-          path: s3built.bin
-EOF
+          name: sonic-proto-mix-rom
+          path: base/s3built.bin
