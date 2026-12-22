@@ -2,19 +2,9 @@ import os, shutil, struct, subprocess
 
 print("=== STARTAR KOMPLETT PORTNING (S1 PROTO + S2 WAI + S3 PROTO) ===")
 
-# Hjälpfunktion: Komprimera binärdata till Kosinski / KosM med skdisasm:s egna verktyg
-def compress_kos(in_path, out_path, moduled=False):
-    tool = "base/build_tools/Linux-x86_64/koscmp"
-    if os.path.exists(tool) and os.path.exists(in_path):
-        args = [tool]
-        if moduled:
-            args.append("-m")
-        args.extend([in_path, out_path])
-        subprocess.run(args, check=False)
-
 # 1. Konvertera Simon Wai okomprimerade layouter (128x128) + paletter -> S3K
 def port_s2_wai_zone(wai_code, s3_target_code):
-    for act in:
+    for act in (1, 2):
         fg = f"s2_wai/level/layout/{wai_code}_{act}.bin"
         bg = f"s2_wai/level/layout/{wai_code}_{act}_BG.bin"
         out = f"base/Levels/{s3_target_code}/Level Layout - Act {act}.bin"
@@ -41,7 +31,6 @@ def port_s2_wai_zone(wai_code, s3_target_code):
                 f.write(header + row_ptrs + body)
             print(f"[OK] S2 Wai {wai_code} Act {act} -> {s3_target_code}")
 
-    # Kopiera Simon Wai-paletten (96 bytes -> S3K 96 bytes)
     pal_src = f"s2_wai/art/palettes/{wai_code}.bin"
     if not os.path.exists(pal_src):
         pal_src = f"s2_wai/palette/{wai_code}.bin"
@@ -56,11 +45,11 @@ def port_s2_wai_zone(wai_code, s3_target_code):
 
 # 2. Konvertera Sonic 1 Proto (256x256 + Paletter) -> S3K (128x128)
 def port_s1_proto_zone(s1_prefix, s1_pal_name, s3_target_code):
-    lvl_dir = next((d for d in ["s1_proto/levels", "s1_proto/Levels", "s1_proto/level"] if os.path.exists(d)), None)
-    pal_dir = next((d for d in ["s1_proto/palette", "s1_proto/Palette", "s1_proto/Palettes"] if os.path.exists(d)), None)
+    lvl_dir = next((d for d in ("s1_proto/levels", "s1_proto/Levels", "s1_proto/level") if os.path.exists(d)), None)
+    pal_dir = next((d for d in ("s1_proto/palette", "s1_proto/Palette", "s1_proto/Palettes") if os.path.exists(d)), None)
 
     if lvl_dir:
-        for act in:
+        for act in (1, 2):
             src_lvl = f"{lvl_dir}/{s1_prefix}{act}.bin"
             dst_lvl = f"base/Levels/{s3_target_code}/Level Layout - Act {act}.bin"
             if os.path.exists(src_lvl) and os.path.exists(dst_lvl):
@@ -98,9 +87,8 @@ def port_s1_proto_zone(s1_prefix, s1_pal_name, s3_target_code):
                     f.write(header + row_ptrs + body)
                 print(f"[OK] S1 Proto {s1_prefix}{act} -> {s3_target_code} Act {act}")
 
-    # Konvertera S1 palett (96 bytes) -> S3K palett (96 bytes)
     if pal_dir:
-        for cand in [f"{pal_dir}/{s1_pal_name}.bin", f"{pal_dir}/{s1_prefix.upper()}.bin"]:
+        for cand in (f"{pal_dir}/{s1_pal_name}.bin", f"{pal_dir}/{s1_prefix.upper()}.bin"):
             dst_pal = f"base/Levels/{s3_target_code}/Palettes/1.bin"
             if os.path.exists(cand) and os.path.exists(dst_pal):
                 with open(cand, "rb") as f:
@@ -112,7 +100,7 @@ def port_s1_proto_zone(s1_prefix, s1_pal_name, s3_target_code):
                 break
 
 # 3. Lägg in Sonic 3 1103 Proto-zoner + paletter
-for z in ["AIZ", "HCZ", "MGZ", "CNZ", "ICZ", "LBZ"]:
+for z in ("AIZ", "HCZ", "MGZ", "CNZ", "ICZ", "LBZ"):
     src, dst = f"s3_proto/Levels/{z}", f"base/Levels/{z}"
     if os.path.exists(src) and os.path.exists(dst):
         for root, dirs, files in os.walk(src):
@@ -125,18 +113,18 @@ for z in ["AIZ", "HCZ", "MGZ", "CNZ", "ICZ", "LBZ"]:
         print(f"[OK] S3 Proto {z} inlagd!")
 
 # Kopiera S3 Proto Sonic-sprites & palett (behåller skdisasm Insta-Shield!)
-for sa, da in [
+for sa, da in (
     ("s3_proto/General/Sprites/Sonic/Art - Sonic.bin", "base/General/Sprites/Sonic/Art - Sonic.bin"),
     ("s3_proto/General/Sprites/Sonic/Map - Sonic.bin", "base/General/Sprites/Sonic/Map - Sonic.bin"),
     ("s3_proto/General/Sprites/Sonic/DPLC - Sonic.bin", "base/General/Sprites/Sonic/DPLC - Sonic.bin"),
     ("s3_proto/General/Sprites/Sonic/Pal - Sonic.bin", "base/General/Sprites/Sonic/Pal - Sonic.bin"),
     ("s3_proto/Levels/AIZ/Palettes/Sonic.bin", "base/Levels/AIZ/Palettes/Sonic.bin"),
-]:
+):
     if os.path.exists(sa) and os.path.exists(da):
         shutil.copy2(sa, da)
         print(f"[OK] S3 Proto Sonic-sprite kopierad -> {da}")
 
-# 4. Byt ut ALL zonmusik mot 1103-prototyplåtar så att inga vanliga S3K-låtar spelas
+# 4. Byt ut ALL zonmusik mot 1103-prototyplåtar
 music_dir = "base/Sound/Music"
 proto_music_dir = "s3_proto/Sound/Music"
 if os.path.exists(music_dir) and os.path.exists(proto_music_dir):
@@ -147,7 +135,7 @@ if os.path.exists(music_dir) and os.path.exists(proto_music_dir):
             shutil.copy2(src_m, dst_m)
     print("[OK] Sonic 3 1103 Prototypmusik inlagd!")
 
-    music_swaps = [
+    music_swaps = (
         ("2P Azure Lake.bin", "SOZ1.bin"),
         ("2P Balloon Park.bin", "SOZ2.bin"),
         ("2P Chrome Gadget.bin", "MHZ1.bin"),
@@ -158,7 +146,7 @@ if os.path.exists(music_dir) and os.path.exists(proto_music_dir):
         ("Special Stage.bin", "LRZ2.bin"),
         ("Data Select.bin", "SSZ.bin"),
         ("Credits.bin", "DEZ1.bin"),
-    ]
+    )
     for proto_song, target_song in music_swaps:
         s_song = os.path.join(proto_music_dir, proto_song)
         d_song = os.path.join(music_dir, target_song)
@@ -167,14 +155,14 @@ if os.path.exists(music_dir) and os.path.exists(proto_music_dir):
             print(f"[OK] Musik utbytt: {target_song} -> {proto_song} (Proto)")
 
 # 5. Kör konverteringarna för S2 Simon Wai & S1 Proto-zonerna
-port_s2_wai_zone("CNZ", "CNZ")   # Casino Night (Simon Wai)
-port_s2_wai_zone("OOZ", "SOZ")   # Oil Ocean (Simon Wai)
-port_s2_wai_zone("NGHZ", "MHZ")  # Neo Green Hill (Simon Wai)
+port_s2_wai_zone("CNZ", "CNZ")
+port_s2_wai_zone("OOZ", "SOZ")
+port_s2_wai_zone("NGHZ", "MHZ")
 
-port_s1_proto_zone("ghz", "Green Hill Zone", "FBZ")    # Green Hill (S1 Proto)
-port_s1_proto_zone("mz",  "Marble Zone", "LRZ")        # Marble Zone UFO (S1 Proto)
-port_s1_proto_zone("syz", "Spring Yard Zone", "SSZ")   # Sparkling Zone (S1 Proto)
-port_s1_proto_zone("slz", "Star Light Zone", "DEZ")    # Star Light (S1 Proto)
+port_s1_proto_zone("ghz", "Green Hill Zone", "FBZ")
+port_s1_proto_zone("mz",  "Marble Zone", "LRZ")
+port_s1_proto_zone("syz", "Spring Yard Zone", "SSZ")
+port_s1_proto_zone("slz", "Star Light Zone", "DEZ")
 
 # 6. Uppdatera sonic3k.asm (Starta i Casino Night + Kapa S3K-slutbanor + Lås upp Level Select)
 asm_path = "base/sonic3k.asm"
